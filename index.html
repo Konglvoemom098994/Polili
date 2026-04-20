@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SmartCount Pro</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #08111f;
+      --card: #0f172a;
+      --card-2: #111c31;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --line: rgba(255,255,255,.08);
+      --primary: #3b82f6;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 12px 30px rgba(0,0,0,.28);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #08111f 0%, #0b1426 55%, #0e172b 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      position: relative;
+      padding-bottom: 98px;
+    }
+    header {
+      padding: 20px 18px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(8, 17, 31, .78);
+      border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    .title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+    .subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    main { padding: 14px 16px 0; }
+    .screen { display: none; animation: fade .24s ease; }
+    .screen.active { display: block; }
+    @keyframes fade { from {opacity: 0; transform: translateY(8px)} to {opacity: 1; transform: translateY(0)} }
+
+    .card {
+      background: linear-gradient(180deg, rgba(17,28,49,.96), rgba(15,23,42,.96));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .hero {
+      background: radial-gradient(circle at top right, rgba(59,130,246,.24), transparent 36%),
+                  radial-gradient(circle at bottom left, rgba(34,197,94,.20), transparent 30%),
+                  linear-gradient(180deg, rgba(18,29,52,1), rgba(15,23,42,.96));
+    }
+    .hero h2 { margin: 0 0 8px; font-size: 22px; }
+    .hero p { margin: 0 0 16px; color: #cbd5e1; line-height: 1.5; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 10px;
+    }
+    .stat {
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+    .stat .num { font-size: 24px; font-weight: 800; }
+    .stat .lab { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-title h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .hint { color: var(--muted); font-size: 12px; }
+
+    .button-grid { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+    button, .button, label.file-button {
+      appearance: none;
+      border: 0;
+      background: var(--primary);
+      color: white;
+      width: 100%;
+      border-radius: 16px;
+      padding: 14px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: transform .16s ease, opacity .16s ease, box-shadow .16s ease;
+      box-shadow: 0 10px 18px rgba(59,130,246,.25);
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    button:active, .button:active, label.file-button:active { transform: scale(.985); }
+    .secondary {
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      box-shadow: none;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .success { background: var(--accent); box-shadow: 0 10px 18px rgba(34,197,94,.22); }
+    .warning { background: var(--warning); box-shadow: 0 10px 18px rgba(245,158,11,.22); }
+    .danger { background: var(--danger); box-shadow: 0 10px 18px rgba(239,68,68,.22); }
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .button-row > * { flex: 1; }
+    input[type=file] { display: none; }
+
+    .preview-wrap {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid rgba(255,255,255,.08);
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video, canvas, img.preview {
+      width: 100%;
+      display: block;
+      max-height: 68vh;
+      object-fit: contain;
+      background: #020617;
+    }
+    canvas.overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: transparent;
+    }
+    .floating-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(2,6,23,.78);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .result-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .big-metric {
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      text-align: center;
+    }
+    .big-metric .value { font-size: 34px; font-weight: 900; line-height: 1; }
+    .big-metric .label { margin-top: 7px; font-size: 12px; color: var(--muted); }
+
+    .field { margin-bottom: 14px; }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .field-head span:last-child { color: var(--muted); }
+    input[type=range] { width: 100%; }
+    select, .text-input {
+      width: 100%;
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      font-size: 13px;
+      color: var(--text);
+    }
+    .chip.active { background: rgba(59,130,246,.18); border-color: rgba(59,130,246,.48); }
+
+    .history-list { display: grid; gap: 10px; }
+    .history-item {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.07);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+    .history-left { min-width: 0; }
+    .history-title { font-weight: 700; }
+    .history-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .history-count { font-size: 24px; font-weight: 900; }
+
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #dbeafe;
+      margin-top: 10px;
+    }
+    .loading.active { display: flex; }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tabbar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: min(480px, 100%);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(8,17,31,.92);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255,255,255,.08);
+      z-index: 40;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      padding: 8px 0;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: none;
+    }
+    .tab.active {
+      color: white;
+      background: rgba(59,130,246,.14);
+      border: 1px solid rgba(59,130,246,.35);
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+      border: 1px dashed rgba(255,255,255,.1);
+      border-radius: 18px;
+    }
+    .tiny { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">SmartCount Pro</div>
+      <div class="subtitle">นับถุงผ้าห่มบนชั้นวางด้วยกล้องมือถือและอัลกอริทึมที่จูนสำหรับสินค้าของคุณ</div>
+    </header>
+
+    <main>
+      <section id="screen-home" class="screen active">
+        <div class="card hero">
+          <h2>พร้อมสำหรับการนับสินค้าในคลัง</h2>
+          <p>เวอร์ชันนี้ปรับแนวทางตรวจจับให้เหมาะกับถุงผ้าห่มทรงสี่เหลี่ยมใส มีการกรองขนาด, อัตราส่วน, การรวมกรอบซ้ำ และการขีดกรอบผลลัพธ์แบบมองเห็นชัด</p>
+          <div class="stats">
+            <div class="stat"><div class="num" id="stat-last-count">0</div><div class="lab">ผลล่าสุด</div></div>
+            <div class="stat"><div class="num" id="stat-saved-runs">0</div><div class="lab">บันทึกไว้</div></div>
+            <div class="stat"><div class="num" id="stat-mode">Bag</div><div class="lab">โปรไฟล์</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <h3>เริ่มงานนับ</h3>
+            <div class="hint">เลือกจากกล้องหรือแกลเลอรี</div>
+          </div>
+          <div class="button-grid">
+            <button onclick="goTab('camera')">เปิดกล้อง</button>
+            <button class="secondary" onclick="goTab('gallery')">เลือกรูป</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <h3>วิธีให้แม่นขึ้น</h3>
+          </div>
+          <div class="chip-row">
+            <div class="chip active">ถ่ายให้เห็นขอบถุงชัด</div>
+            <div class="chip active">ลดแสงสะท้อนพลาสติก</div>
+            <div class="chip active">ให้สินค้ามีขนาดใกล้กัน</div>
+            <div class="chip active">ใช้มุมตรงกับชั้นวาง</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <h3>ประวัติล่าสุด</h3>
+            <button class="secondary" style="width:auto;padding:10px 12px;font-size:12px" onclick="clearHistory()">ล้าง</button>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <section id="screen-camera" class="screen">
+        <div class="card">
+          <div class="section-title">
+            <h3>กล้อง</h3>
+            <div class="hint" id="camera-status">ยังไม่เปิดกล้อง</div>
+          </div>
+          <div class="preview-wrap">
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <canvas id="cameraOverlay" class="overlay"></canvas>
+            <div class="floating-badge" id="liveCountBadge">Live preview</div>
+          </div>
+          <div class="button-row" style="margin-top:12px">
+            <button onclick="startCamera()">เริ่มกล้อง</button>
+            <button class="secondary" onclick="captureFrame()">ถ่ายภาพ</button>
+            <button class="warning" onclick="runLivePreview()">พรีวิวสด</button>
+          </div>
+          <div class="loading" id="cameraLoading"><div class="spinner"></div><div>กำลังวิเคราะห์ภาพจากกล้อง…</div></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><h3>ผลจากภาพล่าสุด</h3></div>
+          <div class="preview-wrap">
+            <canvas id="resultCanvas"></canvas>
+            <canvas id="resultOverlay" class="overlay"></canvas>
+            <div class="floating-badge" id="resultCountBadge">Count 0</div>
+          </div>
+          <div class="result-panel">
+            <div class="big-metric"><div class="value" id="resultCount">0</div><div class="label">จำนวนวัตถุ</div></div>
+            <div class="big-metric"><div class="value" id="resultBoxes">0</div><div class="label">กรอบที่ตรวจพบ</div></div>
+          </div>
+          <div class="button-row" style="margin-top:12px">
+            <button class="success" onclick="processLatestFrame()">วิเคราะห์ภาพ</button>
+            <button class="secondary" onclick="saveResult()">บันทึกผล</button>
+          </div>
+          <div class="loading" id="processingLoading"><div class="spinner"></div><div>กำลังประมวลผลและคัดกรองถุงสินค้า…</div></div>
+        </div>
+      </section>
+
+      <section id="screen-gallery" class="screen">
+        <div class="card">
+          <div class="section-title">
+            <h3>แกลเลอรี</h3>
+            <div class="hint">อัปโหลดภาพแล้วกดวิเคราะห์</div>
+          </div>
+          <label class="file-button" for="galleryInput">เลือกรูปจากเครื่อง</label>
+          <input id="galleryInput" type="file" accept="image/*" />
+          <div class="preview-wrap" style="margin-top:12px">
+            <canvas id="galleryCanvas"></canvas>
+            <canvas id="galleryOverlay" class="overlay"></canvas>
+            <div class="floating-badge" id="galleryCountBadge">Count 0</div>
+          </div>
+          <div class="button-row" style="margin-top:12px">
+            <button class="success" onclick="processGallery()">วิเคราะห์ภาพนี้</button>
+            <button class="secondary" onclick="saveResult('gallery')">บันทึกผล</button>
+          </div>
+          <div class="loading" id="galleryLoading"><div class="spinner"></div><div>กำลังอ่านภาพและตรวจหาถุงสินค้า…</div></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><h3>คำแนะนำสำหรับสินค้าของคุณ</h3></div>
+          <div class="tiny">
+            ระบบนี้ตั้งค่ามาให้เหมาะกับถุงใส่ผ้าห่มพลาสติกใสทรงสี่เหลี่ยมที่เรียงบนชั้นวาง โดยจะหาเส้นขอบ, รวมขอบที่ใกล้กัน, กรองขนาดและสัดส่วน แล้ววาดกรอบรอบวัตถุที่เหลือ
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-settings" class="screen">
+        <div class="card">
+          <div class="section-title"><h3>โปรไฟล์ตรวจจับ</h3><div class="hint">จูนสำหรับสินค้าของคุณ</div></div>
+          <div class="field">
+            <div class="field-head"><span>Detection Profile</span><span id="profileLabel">Blanket Bag</span></div>
+            <select id="profileSelect">
+              <option value="blanketBag">Blanket Bag Shelf</option>
+              <option value="genericRect">Generic Rectangular Pack</option>
+              <option value="denseShelf">Dense Shelf</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Threshold</span><span id="thresholdValue">145</span></div>
+            <input type="range" id="thresholdRange" min="0" max="255" value="145" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Blur Size</span><span id="blurValue">5</span></div>
+            <input type="range" id="blurRange" min="1" max="15" step="2" value="5" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Min Object Area</span><span id="minAreaValue">2800</span></div>
+            <input type="range" id="minAreaRange" min="300" max="20000" step="100" value="2800" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Aspect Ratio ต่ำสุด</span><span id="aspectMinValue">0.65</span></div>
+            <input type="range" id="aspectMinRange" min="0.3" max="2.5" step="0.05" value="0.65" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Aspect Ratio สูงสุด</span><span id="aspectMaxValue">2.6</span></div>
+            <input type="range" id="aspectMaxRange" min="0.5" max="4" step="0.05" value="2.6" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Morphology Strength</span><span id="morphValue">2</span></div>
+            <input type="range" id="morphRange" min="0" max="5" step="1" value="2" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Threshold Mode</span><span id="thresholdModeLabel">Binary Inverted</span></div>
+            <select id="thresholdModeSelect">
+              <option value="binary_inv">Binary Inverted</option>
+              <option value="binary">Binary</option>
+              <option value="adaptive">Adaptive</option>
+              <option value="edges">Edges</option>
+            </select>
+          </div>
+          <div class="button-row">
+            <button onclick="applyProfile()">ใช้โปรไฟล์</button>
+            <button class="secondary" onclick="resetDefaults()">รีเซ็ต</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><h3>หมายเหตุความแม่นยำ</h3></div>
+          <div class="tiny">
+            เวอร์ชันนี้เป็นกฎตรวจจับที่ปรับให้เหมาะกับสินค้าของคุณแล้ว แต่ยังไม่ใช่โมเดล AI ที่เรียนรู้จากภาพหลายร้อยใบ ดังนั้นภาพที่สะท้อนแสงมาก, มุมเอียงมาก หรือซ้อนทับกันหนัก อาจต้องปรับ threshold และ min area เพิ่มเล็กน้อย
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-tab="home" onclick="goTab('home')">🏠<span>Home</span></button>
+      <button class="tab" data-tab="camera" onclick="goTab('camera')">📷<span>Camera</span></button>
+      <button class="tab" data-tab="gallery" onclick="goTab('gallery')">🖼️<span>Gallery</span></button>
+      <button class="tab" data-tab="settings" onclick="goTab('settings')">⚙️<span>Settings</span></button>
+    </nav>
+  </div>
+
+  <script async src="https://docs.opencv.org/4.8.0/opencv.js"></script>
+  <script>
+    const state = {
+      latestSource: null,
+      latestCount: 0,
+      latestBoxes: [],
+      livePreviewRunning: false,
+      processingReady: false,
+      cvReady: false,
+      settings: {
+        profile: 'blanketBag',
+        threshold: 145,
+        blur: 5,
+        minArea: 2800,
+        aspectMin: 0.65,
+        aspectMax: 2.6,
+        morph: 2,
+        thresholdMode: 'binary_inv'
+      }
+    };
+
+    const profiles = {
+      blanketBag: { threshold: 145, blur: 5, minArea: 2800, aspectMin: 0.65, aspectMax: 2.6, morph: 2, thresholdMode: 'binary_inv' },
+      genericRect: { threshold: 132, blur: 3, minArea: 1800, aspectMin: 0.55, aspectMax: 3.0, morph: 1, thresholdMode: 'edges' },
+      denseShelf: { threshold: 152, blur: 5, minArea: 2200, aspectMin: 0.6, aspectMax: 2.9, morph: 3, thresholdMode: 'adaptive' },
+    };
+
+    const els = {
+      video: document.getElementById('cameraVideo'),
+      cameraOverlay: document.getElementById('cameraOverlay'),
+      resultCanvas: document.getElementById('resultCanvas'),
+      resultOverlay: document.getElementById('resultOverlay'),
+      galleryCanvas: document.getElementById('galleryCanvas'),
+      galleryOverlay: document.getElementById('galleryOverlay'),
+      galleryInput: document.getElementById('galleryInput'),
+      resultCount: document.getElementById('resultCount'),
+      resultBoxes: document.getElementById('resultBoxes'),
+      resultCountBadge: document.getElementById('resultCountBadge'),
+      galleryCountBadge: document.getElementById('galleryCountBadge'),
+      liveCountBadge: document.getElementById('liveCountBadge'),
+      statLastCount: document.getElementById('stat-last-count'),
+      statSavedRuns: document.getElementById('stat-saved-runs'),
+      statMode: document.getElementById('stat-mode'),
+      historyList: document.getElementById('history-list'),
+      cameraStatus: document.getElementById('camera-status'),
+      processingLoading: document.getElementById('processingLoading'),
+      galleryLoading: document.getElementById('galleryLoading'),
+      cameraLoading: document.getElementById('cameraLoading'),
+      profileSelect: document.getElementById('profileSelect'),
+      thresholdRange: document.getElementById('thresholdRange'),
+      blurRange: document.getElementById('blurRange'),
+      minAreaRange: document.getElementById('minAreaRange'),
+      aspectMinRange: document.getElementById('aspectMinRange'),
+      aspectMaxRange: document.getElementById('aspectMaxRange'),
+      morphRange: document.getElementById('morphRange'),
+      thresholdModeSelect: document.getElementById('thresholdModeSelect'),
+      profileLabel: document.getElementById('profileLabel'),
+      thresholdValue: document.getElementById('thresholdValue'),
+      blurValue: document.getElementById('blurValue'),
+      minAreaValue: document.getElementById('minAreaValue'),
+      aspectMinValue: document.getElementById('aspectMinValue'),
+      aspectMaxValue: document.getElementById('aspectMaxValue'),
+      morphValue: document.getElementById('morphValue'),
+      thresholdModeLabel: document.getElementById('thresholdModeLabel'),
+    };
+
+    function goTab(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelector(`#screen-${name}`).classList.add('active');
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    }
+
+    function showLoading(key, active) {
+      els[key].classList.toggle('active', active);
+    }
+
+    function syncSettingLabels() {
+      els.profileLabel.textContent = els.profileSelect.options[els.profileSelect.selectedIndex].text;
+      els.thresholdValue.textContent = els.thresholdRange.value;
+      els.blurValue.textContent = els.blurRange.value;
+      els.minAreaValue.textContent = Number(els.minAreaRange.value).toLocaleString();
+      els.aspectMinValue.textContent = els.aspectMinRange.value;
+      els.aspectMaxValue.textContent = els.aspectMaxRange.value;
+      els.morphValue.textContent = els.morphRange.value;
+      els.thresholdModeLabel.textContent = els.thresholdModeSelect.options[els.thresholdModeSelect.selectedIndex].text;
+
+      state.settings = {
+        profile: els.profileSelect.value,
+        threshold: Number(els.thresholdRange.value),
+        blur: Number(els.blurRange.value),
+        minArea: Number(els.minAreaRange.value),
+        aspectMin: Number(els.aspectMinRange.value),
+        aspectMax: Number(els.aspectMaxRange.value),
+        morph: Number(els.morphRange.value),
+        thresholdMode: els.thresholdModeSelect.value,
+      };
+      localStorage.setItem('smartcount-pro-settings', JSON.stringify(state.settings));
+      els.statMode.textContent = state.settings.profile === 'blanketBag' ? 'Bag' : 'Alt';
+    }
+
+    function applyProfile() {
+      const p = profiles[els.profileSelect.value];
+      els.thresholdRange.value = p.threshold;
+      els.blurRange.value = p.blur;
+      els.minAreaRange.value = p.minArea;
+      els.aspectMinRange.value = p.aspectMin;
+      els.aspectMaxRange.value = p.aspectMax;
+      els.morphRange.value = p.morph;
+      els.thresholdModeSelect.value = p.thresholdMode;
+      syncSettingLabels();
+    }
+
+    function resetDefaults() {
+      els.profileSelect.value = 'blanketBag';
+      applyProfile();
+    }
+
+    function restoreSettings() {
+      const raw = localStorage.getItem('smartcount-pro-settings');
+      if (!raw) { applyProfile(); return; }
+      try {
+        const s = JSON.parse(raw);
+        els.profileSelect.value = s.profile || 'blanketBag';
+        els.thresholdRange.value = s.threshold ?? 145;
+        els.blurRange.value = s.blur ?? 5;
+        els.minAreaRange.value = s.minArea ?? 2800;
+        els.aspectMinRange.value = s.aspectMin ?? 0.65;
+        els.aspectMaxRange.value = s.aspectMax ?? 2.6;
+        els.morphRange.value = s.morph ?? 2;
+        els.thresholdModeSelect.value = s.thresholdMode || 'binary_inv';
+        syncSettingLabels();
+      } catch (e) {
+        applyProfile();
+      }
+    }
+
+    [els.profileSelect, els.thresholdRange, els.blurRange, els.minAreaRange, els.aspectMinRange, els.aspectMaxRange, els.morphRange, els.thresholdModeSelect]
+      .forEach(el => el.addEventListener('input', syncSettingLabels));
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        els.video.srcObject = stream;
+        await els.video.play();
+        els.cameraStatus.textContent = 'กล้องพร้อมใช้งาน';
+        fitOverlayToElement(els.cameraOverlay, els.video);
+      } catch (err) {
+        alert('ไม่สามารถเปิดกล้องได้: ' + err.message);
+      }
+    }
+
+    function fitCanvasToSource(canvas, source) {
+      const width = source.videoWidth || source.naturalWidth || source.width;
+      const height = source.videoHeight || source.naturalHeight || source.height;
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.aspectRatio = `${width} / ${height}`;
+    }
+
+    function fitOverlayToElement(overlay, sourceElement) {
+      const rect = sourceElement.getBoundingClientRect();
+      overlay.width = rect.width * devicePixelRatio;
+      overlay.height = rect.height * devicePixelRatio;
+      overlay.style.width = rect.width + 'px';
+      overlay.style.height = rect.height + 'px';
+    }
+
+    function captureFrame() {
+      if (!els.video.videoWidth) { alert('กรุณาเปิดกล้องก่อน'); return; }
+      fitCanvasToSource(els.resultCanvas, els.video);
+      const ctx = els.resultCanvas.getContext('2d');
+      ctx.drawImage(els.video, 0, 0, els.resultCanvas.width, els.resultCanvas.height);
+      state.latestSource = 'camera';
+      fitOverlayToElement(els.resultOverlay, els.resultCanvas);
+    }
+
+    function loadImageToCanvas(file, canvas, overlay, cb) {
+      const img = new Image();
+      img.onload = () => {
+        fitCanvasToSource(canvas, img);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        fitOverlayToElement(overlay, canvas);
+        cb && cb();
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    els.galleryInput.addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      loadImageToCanvas(file, els.galleryCanvas, els.galleryOverlay, () => {
+        state.latestSource = 'gallery';
+      });
+    });
+
+    function drawBoxesToOverlay(overlay, baseCanvas, boxes, color = '#22c55e') {
+      fitOverlayToElement(overlay, baseCanvas);
+      const ctx = overlay.getContext('2d');
+      const scaleX = overlay.width / baseCanvas.width;
+      const scaleY = overlay.height / baseCanvas.height;
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      ctx.lineWidth = 3 * devicePixelRatio;
+      ctx.font = `${12 * devicePixelRatio}px Inter, sans-serif`;
+      boxes.forEach((b, index) => {
+        const x = b.x * scaleX;
+        const y = b.y * scaleY;
+        const w = b.width * scaleX;
+        const h = b.height * scaleY;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = 'rgba(34,197,94,0.14)';
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, Math.max(0, y - 20 * devicePixelRatio), 24 * devicePixelRatio, 18 * devicePixelRatio);
+        ctx.fillStyle = '#08111f';
+        ctx.fillText(String(index + 1), x + 7 * devicePixelRatio, Math.max(13 * devicePixelRatio, y - 7 * devicePixelRatio));
+      });
+    }
+
+    function uniqueBoxes(boxes) {
+      const picked = [];
+      for (const box of boxes.sort((a,b) => (b.area - a.area))) {
+        let keep = true;
+        for (const other of picked) {
+          const interLeft = Math.max(box.x, other.x);
+          const interTop = Math.max(box.y, other.y);
+          const interRight = Math.min(box.x + box.width, other.x + other.width);
+          const interBottom = Math.min(box.y + box.height, other.y + other.height);
+          const interW = Math.max(0, interRight - interLeft);
+          const interH = Math.max(0, interBottom - interTop);
+          const interArea = interW * interH;
+          const unionArea = box.area + other.area - interArea;
+          const iou = unionArea > 0 ? interArea / unionArea : 0;
+          const centerDist = Math.hypot((box.x + box.width/2) - (other.x + other.width/2), (box.y + box.height/2) - (other.y + other.height/2));
+          if (iou > 0.35 || (centerDist < Math.min(box.width, other.width) * 0.25 && Math.abs(box.area - other.area) < other.area * 0.35)) {
+            keep = false;
+            break;
+          }
+        }
+        if (keep) picked.push(box);
+      }
+      return picked.sort((a,b) => (a.y - b.y) || (a.x - b.x));
+    }
+
+    function analyzeCanvas(canvas, overlay, mode='result') {
+      if (!window.cv || !cv.imread) {
+        alert('OpenCV.js ยังโหลดไม่เสร็จ กรุณารอสักครู่แล้วลองใหม่');
+        return null;
+      }
+      const src = cv.imread(canvas);
+      const gray = new cv.Mat();
+      const blur = new cv.Mat();
+      const proc = new cv.Mat();
+      const contours = new cv.MatVector();
+      const hierarchy = new cv.Mat();
+      const kernelSize = Math.max(1, state.settings.blur | 1);
+      const morphIterations = state.settings.morph;
+
+      cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, blur, new cv.Size(kernelSize, kernelSize), 0);
+
+      if (state.settings.thresholdMode === 'binary_inv') {
+        cv.threshold(blur, proc, state.settings.threshold, 255, cv.THRESH_BINARY_INV);
+      } else if (state.settings.thresholdMode === 'binary') {
+        cv.threshold(blur, proc, state.settings.threshold, 255, cv.THRESH_BINARY);
+      } else if (state.settings.thresholdMode === 'adaptive') {
+        cv.adaptiveThreshold(blur, proc, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 21, 4);
+      } else {
+        cv.Canny(blur, proc, Math.max(30, state.settings.threshold * 0.6), Math.min(240, state.settings.threshold * 1.4));
+      }
+
+      if (morphIterations > 0) {
+        const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3 + morphIterations, 3 + morphIterations));
+        cv.morphologyEx(proc, proc, cv.MORPH_CLOSE, kernel);
+        cv.morphologyEx(proc, proc, cv.MORPH_OPEN, kernel);
+        kernel.delete();
+      }
+
+      cv.findContours(proc, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+      const boxes = [];
+      const imageArea = src.cols * src.rows;
+
+      for (let i = 0; i < contours.size(); i++) {
+        const cnt = contours.get(i);
+        const area = cv.contourArea(cnt);
+        if (area < state.settings.minArea || area > imageArea * 0.35) {
+          cnt.delete();
+          continue;
+        }
+
+        const rect = cv.boundingRect(cnt);
+        const aspect = rect.width / Math.max(1, rect.height);
+        const extent = area / Math.max(1, rect.width * rect.height);
+        const perimeter = cv.arcLength(cnt, true);
+        const poly = new cv.Mat();
+        cv.approxPolyDP(cnt, poly, 0.03 * perimeter, true);
+        const isRectLike = poly.rows >= 4 && poly.rows <= 8;
+
+        const touchesEdge = rect.x <= 2 || rect.y <= 2 || (rect.x + rect.width) >= src.cols - 2 || (rect.y + rect.height) >= src.rows - 2;
+        const keep = aspect >= state.settings.aspectMin
+          && aspect <= state.settings.aspectMax
+          && extent > 0.32
+          && (!touchesEdge || area > state.settings.minArea * 2.5)
+          && (isRectLike || extent > 0.58);
+
+        if (keep) {
+          boxes.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height, area });
+        }
+        poly.delete();
+        cnt.delete();
+      }
+
+      const deduped = uniqueBoxes(boxes);
+      drawBoxesToOverlay(overlay, canvas, deduped);
+
+      src.delete(); gray.delete(); blur.delete(); proc.delete(); contours.delete(); hierarchy.delete();
+      return deduped;
+    }
+
+    function renderResult(boxes, target) {
+      const count = boxes.length;
+      state.latestCount = count;
+      state.latestBoxes = boxes;
+      els.statLastCount.textContent = count;
+      if (target === 'gallery') {
+        els.galleryCountBadge.textContent = `Count ${count}`;
+      } else {
+        els.resultCount.textContent = count;
+        els.resultBoxes.textContent = boxes.length;
+        els.resultCountBadge.textContent = `Count ${count}`;
+      }
+    }
+
+    async function processLatestFrame() {
+      if (!els.resultCanvas.width) { captureFrame(); }
+      if (!els.resultCanvas.width) return;
+      showLoading('processingLoading', true);
+      await new Promise(r => requestAnimationFrame(r));
+      const boxes = analyzeCanvas(els.resultCanvas, els.resultOverlay, 'result');
+      if (boxes) renderResult(boxes, 'result');
+      showLoading('processingLoading', false);
+    }
+
+    async function processGallery() {
+      if (!els.galleryCanvas.width) { alert('กรุณาเลือกรูปก่อน'); return; }
+      showLoading('galleryLoading', true);
+      await new Promise(r => requestAnimationFrame(r));
+      const boxes = analyzeCanvas(els.galleryCanvas, els.galleryOverlay, 'gallery');
+      if (boxes) renderResult(boxes, 'gallery');
+      showLoading('galleryLoading', false);
+    }
+
+    async function runLivePreview() {
+      if (!els.video.videoWidth) { await startCamera(); }
+      if (state.livePreviewRunning) { state.livePreviewRunning = false; els.liveCountBadge.textContent = 'Live preview'; return; }
+      state.livePreviewRunning = true;
+      const tempCanvas = document.createElement('canvas');
+      const tempOverlay = els.cameraOverlay;
+
+      const loop = async () => {
+        if (!state.livePreviewRunning) return;
+        fitCanvasToSource(tempCanvas, els.video);
+        tempCanvas.getContext('2d').drawImage(els.video, 0, 0, tempCanvas.width, tempCanvas.height);
+        showLoading('cameraLoading', true);
+        const boxes = analyzeCanvas(tempCanvas, tempOverlay, 'live') || [];
+        els.liveCountBadge.textContent = `พบ ${boxes.length} ชิ้น`;
+        showLoading('cameraLoading', false);
+        setTimeout(loop, 1000);
+      };
+      loop();
+    }
+
+    function saveResult(sourceOverride) {
+      const count = state.latestCount || 0;
+      const source = sourceOverride || state.latestSource || 'manual';
+      const history = JSON.parse(localStorage.getItem('smartcount-pro-history') || '[]');
+      history.unshift({
+        id: crypto.randomUUID(),
+        count,
+        boxes: state.latestBoxes.length,
+        source,
+        profile: state.settings.profile,
+        createdAt: new Date().toISOString()
+      });
+      localStorage.setItem('smartcount-pro-history', JSON.stringify(history.slice(0, 25)));
+      renderHistory();
+      alert(`บันทึกผลแล้ว: ${count} ชิ้น`);
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('smartcount-pro-history');
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem('smartcount-pro-history') || '[]');
+      els.statSavedRuns.textContent = history.length;
+      if (!history.length) {
+        els.historyList.innerHTML = '<div class="empty">ยังไม่มีประวัติการนับ</div>';
+        return;
+      }
+      els.historyList.innerHTML = history.map(item => {
+        const d = new Date(item.createdAt);
+        return `
+          <div class="history-item">
+            <div class="history-left">
+              <div class="history-title">${item.source === 'gallery' ? 'Gallery Capture' : 'Camera Capture'}</div>
+              <div class="history-sub">${d.toLocaleString('th-TH')} · ${item.profile}</div>
+            </div>
+            <div class="history-count">${item.count}</div>
+          </div>`;
+      }).join('');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+
+    window.Module = {
+      onRuntimeInitialized() {
+        state.cvReady = true;
+      }
+    };
+
+    restoreSettings();
+    renderHistory();
+  </script>
+</body>
+</html>
